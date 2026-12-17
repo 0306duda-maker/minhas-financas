@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbf4f7">
+  <title>Minhas Finanças</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="config.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main id="app">
+    <section class="auth-card" id="auth">
+      <div class="brand-mark" aria-hidden="true">🌸</div>
+      <h1>Minhas Finanças</h1>
+      <p class="muted">Entre na sua conta para ver seus dados financeiros.</p>
+      <form id="login-form">
+        <label for="email">E-mail</label>
+        <input id="email" type="email" autocomplete="username" required>
+        <label for="password">Senha</label>
+        <input id="password" type="password" autocomplete="current-password" minlength="8" required>
+        <button class="button primary full" type="submit">Entrar</button>
+      </form>
+      <button class="text-button" id="show-signup" type="button">Criar uma conta</button>
+      <form id="signup-form" hidden>
+        <label for="new-email">E-mail</label>
+        <input id="new-email" type="email" autocomplete="email" required>
+        <label for="new-password">Senha (mínimo 8 caracteres)</label>
+        <input id="new-password" type="password" autocomplete="new-password" minlength="8" required>
+        <button class="button primary full" type="submit">Criar conta</button>
+      </form>
+      <p id="auth-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section id="workspace" hidden>
+      <nav class="side-nav" aria-label="Navegação principal">
+        <div class="brand"><span>🌸</span> Minhas Finanças</div>
+        <button class="nav-button active" data-view="overview">Visão geral</button>
+        <button class="nav-button" data-view="transactions">Movimentações</button>
+        <button class="nav-button" data-view="goals">Metas</button>
+        <div class="nav-bottom">
+          <label for="theme">Cor do app</label>
+          <select id="theme" aria-label="Cor do app">
+            <option value="pink">Rosa e lilás</option>
+            <option value="blue">Azul</option>
+          </select>
+          <span id="account-email" class="account-email"></span>
+          <button id="logout" class="nav-button">Sair</button>
+        </div>
+      </nav>
+
+      <section class="content">
+        <header class="page-header">
+          <div>
+            <h1 id="page-title">Visão geral</h1>
+            <p id="sync-status" class="muted" role="status">Conectando…</p>
+          </div>
+          <div class="header-actions">
+            <label class="month-picker">Mês
+              <input id="month" type="month">
+            </label>
+            <div class="mobile-tools">
+              <select id="theme-mobile" aria-label="Cor do app">
+                <option value="pink">Rosa e lilás</option>
+                <option value="blue">Azul</option>
+              </select>
+              <button id="logout-mobile" class="button secondary" type="button">Sair</button>
+            </div>
+          </div>
+        </header>
+        <p id="app-message" class="message" role="status" aria-live="polite"></p>
+        <section id="view"></section>
+      </section>
+
+      <button class="button primary floating" id="new-transaction">+ Lançar</button>
+      <dialog id="transaction-dialog">
+        <form id="transaction-form">
+          <div class="dialog-heading">
+            <h2 id="transaction-title">Novo lançamento</h2>
+            <button type="button" class="icon-button" data-close="transaction-dialog" aria-label="Fechar">×</button>
+          </div>
+          <div class="segmented">
+            <button type="button" data-type="expense" class="selected">Despesa</button>
+            <button type="button" data-type="income">Receita</button>
+          </div>
+          <label for="amount">Valor (R$)</label>
+          <input id="amount" type="number" step="0.01" min="0.01" inputmode="decimal" required>
+          <label for="category">Categoria</label>
+          <select id="category" required></select>
+          <label for="description">Descrição</label>
+          <input id="description" maxlength="120" placeholder="Ex.: mercado">
+          <label for="transaction-date">Data</label>
+          <input id="transaction-date" type="date" required>
+          <label for="repeat">Repetir por quantos meses?</label>
+          <input id="repeat" type="number" min="1" max="60" value="1" required>
+          <div class="form-actions">
+            <button type="button" class="button secondary" data-close="transaction-dialog">Cancelar</button>
+            <button class="button primary" type="submit">Salvar</button>
+          </div>
+        </form>
+      </dialog>
+    </section>
+  </main>
+</body>
+</html>
