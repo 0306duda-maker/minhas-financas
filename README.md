@@ -1,6 +1,6 @@
 # Minhas Finanças
 
-App de finanças pessoais em português, com contas individuais, lançamentos e metas separados por usuário. O site pode ser público; os dados financeiros ficam no Supabase e são isolados por políticas de segurança no banco.
+App de finanças em português com uma área Pessoal isolada por conta e uma área Casal compartilhada por convite. O site pode ser público; os dados financeiros ficam no Supabase e são isolados por políticas de segurança no banco.
 
 ## Preparar o Supabase
 
@@ -8,7 +8,8 @@ App de finanças pessoais em português, com contas individuais, lançamentos e 
 2. No SQL Editor do projeto, execute [`supabase/schema.sql`](supabase/schema.sql).
 3. Em **Project Settings → API**, copie a Project URL e a chave `anon`/publishable. Nunca coloque a `service_role` key no site.
 4. Em **Authentication → URL Configuration**, adicione a URL do GitHub Pages como Site URL e Redirect URL. Confirmação de e-mail pode ser ativada nas configurações de autenticação.
-5. Cada pessoa cria uma conta com seu próprio e-mail e senha. Os lançamentos e metas de cada conta são privados entre usuários; cada usuário pode escolher a cor azul ou rosa no app.
+5. Para usar o login com Google, em **Authentication → Providers** ative o Google e configure o Client ID/Client Secret. Também adicione o endereço do GitHub Pages em **URL Configuration**.
+6. Cada pessoa entra com seu próprio e-mail/senha ou conta Google. O app oferece “Pessoal” para dados privados e “Casal” para dados compartilhados pelo código criado em **Configurar casal**.
 
 ## Publicar no GitHub Pages
 

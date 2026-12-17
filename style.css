@@ -77,6 +77,15 @@ input, select {
 .primary { color: #fff; background: var(--primary); }
 .secondary { color: var(--ink); background: var(--primary-soft); }
 .full { width: 100%; margin-top: 18px; }
+.google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  background: var(--card);
+}
 .text-button {
   border: 0;
   background: none;
@@ -117,6 +126,30 @@ input, select {
 .header-actions { display: flex; align-items: center; gap: 12px; }
 .page-header h1 { margin: 0; font-size: 25px; }
 .page-header p { margin: 3px 0; font-size: 12px; }
+.wallet-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 14px;
+}
+.wallet-switch button {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 15px;
+  background: var(--card);
+  font-weight: 800;
+}
+.wallet-switch button.selected {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+.wallet-switch .wallet-settings {
+  margin-left: auto;
+  border: 0;
+  background: var(--primary-soft);
+  color: var(--ink);
+}
 .month-picker { display: flex; align-items: center; gap: 8px; }
 .month-picker input { width: auto; }
 .mobile-tools { display: none; }

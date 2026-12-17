@@ -25,6 +25,9 @@
         <input id="password" type="password" autocomplete="current-password" minlength="8" required>
         <button class="button primary full" type="submit">Entrar</button>
       </form>
+      <button class="button google full" id="google-login" type="button">
+        <span aria-hidden="true">G</span> Entrar com Google
+      </button>
       <button class="text-button" id="show-signup" type="button">Criar uma conta</button>
       <form id="signup-form" hidden>
         <label for="new-email">E-mail</label>
@@ -72,6 +75,11 @@
             </div>
           </div>
         </header>
+        <div class="wallet-switch" aria-label="Carteira">
+          <button type="button" class="selected" data-wallet="personal">Pessoal</button>
+          <button type="button" data-wallet="couple">Casal</button>
+          <button type="button" class="wallet-settings" id="couple-settings">Configurar casal</button>
+        </div>
         <p id="app-message" class="message" role="status" aria-live="polite"></p>
         <section id="view"></section>
       </section>
@@ -100,6 +108,21 @@
           <div class="form-actions">
             <button type="button" class="button secondary" data-close="transaction-dialog">Cancelar</button>
             <button class="button primary" type="submit">Salvar</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="couple-dialog">
+        <form id="couple-form">
+          <div class="dialog-heading">
+            <h2>Carteira do casal</h2>
+            <button type="button" class="icon-button" data-close="couple-dialog" aria-label="Fechar">×</button>
+          </div>
+          <p class="muted" id="couple-status"></p>
+          <label for="couple-code">Código do casal</label>
+          <input id="couple-code" maxlength="12" placeholder="Ex.: AMOR25">
+          <div class="form-actions">
+            <button type="button" class="button secondary" id="create-couple">Criar carteira</button>
+            <button type="submit" class="button primary">Entrar no casal</button>
           </div>
         </form>
       </dialog>

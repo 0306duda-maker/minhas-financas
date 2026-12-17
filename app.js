@@ -16,7 +16,8 @@
     user: null,
     transactions: [],
     goals: [],
-    profile: { theme: "pink" },
+    profile: { theme: "pink", household_id: null },
+    wallet: "personal",
     view: "overview",
     type: "expense",
     editingId: null,
@@ -126,6 +127,14 @@
 
   function monthTransactions() {
     return state.transactions.filter((item) => item.transaction_date.slice(0, 7) === state.month);
+  }
+
+  function walletFilter() {
+    if (state.wallet === "couple" && state.profile.household_id) {
+      return "&household_id=eq." + encodeURIComponent(state.profile.household_id);
+    }
+    if (state.wallet === "couple") return "&household_id=eq.00000000-0000-0000-0000-000000000000";
+    return "&household_id=is.null&user_id=eq." + encodeURIComponent(state.user.id);
   }
 
   function total(items, type) {
@@ -258,9 +267,9 @@
   async function loadData() {
     $("sync-status").textContent = "Carregando seus dados…";
     const [transactions, goals, profileRows] = await Promise.all([
-      api("/rest/v1/transactions?select=*&order=transaction_date.desc"),
-      api("/rest/v1/goals?select=*&order=created_at.desc"),
-      api("/rest/v1/profiles?select=theme&id=eq." + encodeURIComponent(state.user.id))
+      api("/rest/v1/transactions?select=*"+walletFilter()+"&order=transaction_date.desc"),
+      api("/rest/v1/goals?select=*"+walletFilter()+"&order=created_at.desc"),
+      api("/rest/v1/profiles?select=theme,household_id&id=eq." + encodeURIComponent(state.user.id))
     ]);
     state.transactions = transactions || [];
     state.goals = goals || [];
@@ -270,7 +279,7 @@
         prefer: "resolution=merge-duplicates,return=minimal",
         body: { id: state.user.id, theme: "pink" }
       });
-      state.profile = { theme: "pink" };
+      state.profile = { theme: "pink", household_id: null };
     } else {
       state.profile = profileRows[0];
     }
@@ -289,7 +298,62 @@
     $("theme-mobile").value = selected;
   }
 
+  function setCoupleStatus() {
+    const status = $("couple-status");
+    if (state.profile.household_id) {
+      status.textContent = "Esta conta já está conectada à carteira do casal.";
+    } else {
+      status.textContent = "Crie um código para convidar a outra pessoa ou entre com o código já criado.";
+    }
+  }
+
+  async function createCouple() {
+    let code = $("couple-code").value.trim();
+    if (!code) code = crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
+    $("couple-code").value = code;
+    const result = await api("/rest/v1/rpc/create_household", {
+      method: "POST", prefer: "return=representation", body: { p_code: code }
+    });
+    const household = Array.isArray(result) ? result[0] : result;
+    state.profile.household_id = household.id;
+    state.wallet = "couple";
+    $("couple-dialog").close();
+    setWalletButtons();
+    await loadData();
+    setMessage("app-message", "Carteira do casal criada. Compartilhe o código: " + code);
+  }
+
+  function setWalletButtons() {
+    document.querySelectorAll("[data-wallet]").forEach((button) => {
+      button.classList.toggle("selected", button.dataset.wallet === state.wallet);
+    });
+  }
+
+  async function joinCouple(event) {
+    event.preventDefault();
+    const code = $("couple-code").value.trim();
+    if (!code) {
+      setMessage("app-message", "Informe o código do casal.", true);
+      return;
+    }
+    const result = await api("/rest/v1/rpc/join_household", {
+      method: "POST", prefer: "return=representation", body: { p_code: code }
+    });
+    const household = Array.isArray(result) ? result[0] : result;
+    state.profile.household_id = household.id;
+    state.wallet = "couple";
+    $("couple-dialog").close();
+    setWalletButtons();
+    await loadData();
+    setMessage("app-message", "Carteira do casal conectada.");
+  }
+
   function openTransaction(item) {
+    if (state.wallet === "couple" && !state.profile.household_id) {
+      $("couple-dialog").showModal();
+      setCoupleStatus();
+      return;
+    }
     state.editingId = item ? item.id : null;
     state.type = item ? item.type : "expense";
     $("transaction-title").textContent = item ? "Editar lançamento" : "Novo lançamento";
@@ -322,7 +386,8 @@
       category: $("category").value,
       description: $("description").value.trim(),
       amount: amount,
-      transaction_date: date
+      transaction_date: date,
+      household_id: state.wallet === "couple" ? state.profile.household_id : null
     };
     if (state.editingId) {
       await api("/rest/v1/transactions?id=eq." + encodeURIComponent(state.editingId), {
@@ -476,12 +541,16 @@
         backup.goals.length + " metas para esta conta? Registros com o mesmo ID serão atualizados.")) return;
     if (backup.transactions.length) {
       await api("/rest/v1/transactions?on_conflict=id", {
-        method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: backup.transactions
+        method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
+        body: backup.transactions.map((item) =>
+          Object.assign({}, item, { household_id: state.wallet === "couple" ? state.profile.household_id : null }))
       });
     }
     if (backup.goals.length) {
       await api("/rest/v1/goals?on_conflict=id", {
-        method: "POST", prefer: "resolution=merge-duplicates,return=minimal", body: backup.goals
+        method: "POST", prefer: "resolution=merge-duplicates,return=minimal",
+        body: backup.goals.map((item) =>
+          Object.assign({}, item, { household_id: state.wallet === "couple" ? state.profile.household_id : null }))
       });
     }
     await loadData();
@@ -542,6 +611,22 @@
     $("transaction-list").innerHTML = transactionRows(matches, true);
   }
 
+  function sessionFromHash() {
+    if (!location.hash || location.hash.length < 2) return null;
+    const params = new URLSearchParams(location.hash.slice(1));
+    const accessToken = params.get("access_token");
+    const refreshToken = params.get("refresh_token");
+    if (!accessToken || !refreshToken) return null;
+    history.replaceState(null, "", location.pathname + location.search);
+    return { access_token: accessToken, refresh_token: refreshToken };
+  }
+
+  function loginWithGoogle() {
+    const redirect = location.origin + location.pathname;
+    location.href = baseUrl + "/auth/v1/authorize?provider=google&redirect_to=" +
+      encodeURIComponent(redirect);
+  }
+
   async function init() {
     $("month").value = state.month;
     if (!configured) {
@@ -568,8 +653,31 @@
     };
     $("logout").addEventListener("click", exit);
     $("logout-mobile").addEventListener("click", exit);
+    $("google-login").addEventListener("click", loginWithGoogle);
     $("month").addEventListener("change", () => {
       if ($("month").value) { state.month = $("month").value; render(); }
+    });
+    document.querySelectorAll("[data-wallet]").forEach((button) => {
+      button.addEventListener("click", async () => {
+        state.wallet = button.dataset.wallet;
+        setWalletButtons();
+        if (state.wallet === "couple" && !state.profile.household_id) {
+          $("couple-dialog").showModal();
+          setCoupleStatus();
+          return;
+        }
+        await loadData();
+      });
+    });
+    $("couple-settings").addEventListener("click", () => {
+      $("couple-dialog").showModal();
+      setCoupleStatus();
+    });
+    $("couple-form").addEventListener("submit", (event) => {
+      joinCouple(event).catch((error) => setMessage("app-message", error.message, true));
+    });
+    $("create-couple").addEventListener("click", () => {
+      createCouple().catch((error) => setMessage("app-message", error.message, true));
     });
     const updateTheme = async (value) => {
       const theme = value === "blue" ? "blue" : "pink";
@@ -596,7 +704,12 @@
       try {
         await api("/rest/v1/goals", {
           method: "POST", prefer: "return=minimal",
-          body: { name: name, target_amount: target, saved_amount: 0 }
+          body: {
+            name: name,
+            target_amount: target,
+            saved_amount: 0,
+            household_id: state.wallet === "couple" ? state.profile.household_id : null
+          }
         });
         await loadData();
       } catch (error) { setMessage("app-message", error.message, true); }
@@ -607,7 +720,9 @@
     });
 
     try {
-      state.session = storedSession();
+      const hashSession = sessionFromHash();
+      if (hashSession) saveSession(hashSession);
+      state.session = hashSession || storedSession();
       if (!state.session) return;
       const userResponse = await fetch(baseUrl + "/auth/v1/user", {
         headers: { apikey: anonKey, Authorization: "Bearer " + state.session.access_token }
